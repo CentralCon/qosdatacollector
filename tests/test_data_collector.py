@@ -45,3 +45,38 @@ def test_metric_logs_rotate_with_bounded_backups(tmp_path):
 
     with (tmp_path / "cpu_usage.json").open(encoding="utf-8") as handle:
         assert isinstance(json.loads(handle.readline())["value"], int)
+
+
+
+class FakeEncoder:
+    classes_ = ["cpu"]
+
+    def transform(self, values):
+        return [0]
+
+
+class FakeModel:
+    def predict(self, values):
+        return [0]
+
+
+def test_predictor_rejects_unseen_event_type():
+    from ml_predictor import MLPredictor
+    import pytest
+
+    predictor = MLPredictor.__new__(MLPredictor)
+    predictor.le = FakeEncoder()
+    predictor.model = FakeModel()
+
+    with pytest.raises(ValueError, match="Unknown event_type"):
+        predictor.predict("unseen_metric", 42)
+
+
+def test_predictor_accepts_known_event_type():
+    from ml_predictor import MLPredictor
+
+    predictor = MLPredictor.__new__(MLPredictor)
+    predictor.le = FakeEncoder()
+    predictor.model = FakeModel()
+
+    assert predictor.predict("cpu", 42) == "No Issue"
