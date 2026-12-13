@@ -24,3 +24,8 @@ The heartbeat uses the existing `X-SEED-Node-Token` shared-secret header. This i
 ## Validation
 
 Install dependencies with `pip install -r requirements.txt`, then run `pytest`. GitHub Actions also runs lint and tests for pushes and pull requests targeting `main`.
+
+
+## QoS model limitations
+
+The model modules require the dependencies listed in `requirements.txt`. The current trainer derives its binary labels from the observed metric mean; these are heuristic labels, not independently verified incident outcomes. Treat predictions as experimental signals until trained and evaluated against reviewed incident labels. The predictor rejects unseen event types rather than passing an out-of-range label encoding into the model.
