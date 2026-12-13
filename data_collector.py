@@ -86,7 +86,7 @@ class DataCollector:
             self._rotate_metric_file(file_path)
             with open(file_path, "a", encoding="utf-8") as file:
                 json.dump({"timestamp": timestamp, "value": value}, file)
-                file.write("\\n")
+                file.write("\n")
 
     def publish_heartbeat(self):
         if not self.node_token or not self.sync_endpoint:
