@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import platform
 import subprocess
 import time
 import urllib.error
@@ -9,7 +8,6 @@ import urllib.request
 
 import psutil
 
-DEFAULT_ENDPOINT = "https://dqsvalidacddbrnqlxfe.supabase.co/functions/v1/seed-node-sync"
 RUNTIME_VERSION = "6.0.0"
 
 
@@ -72,6 +70,10 @@ def collect_metrics():
 
 
 def send_heartbeat(endpoint, token, interval):
+    if not endpoint.startswith("https://") or not token:
+        print(json.dumps({"ok": False, "error": "https_endpoint_and_token_required"}))
+        return False
+
     runtime_online = main3_running()
     payload = {
         "action": "heartbeat",
@@ -80,7 +82,7 @@ def send_heartbeat(endpoint, token, interval):
         "capabilities": {
             "qbit_dialer": runtime_online,
             "local_model": os.environ.get("SEED_LOCAL_MODEL", "unknown"),
-            "server_control_plane": True,
+            "server_control_plane": os.environ.get("SEED_SERVER_CONTROL_PLANE", "0") == "1",
             "runtime_authority": "main3",
         },
         "metrics": collect_metrics(),
@@ -91,14 +93,14 @@ def send_heartbeat(endpoint, token, interval):
         headers={
             "Content-Type": "application/json",
             "X-SEED-Node-Token": token,
-            "User-Agent": "SEED-QOSDataCollector/1.0",
+            "User-Agent": "SEED-QOSDataCollector/1.1",
         },
         method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
             result = json.loads(response.read().decode("utf-8"))
-            if response.status != 200 or result.get("ok") is not True:
+            if response.status not in (200, 201, 202) or result.get("ok") is not True:
                 raise RuntimeError("heartbeat_rejected")
             print(json.dumps({
                 "ok": True,
@@ -122,12 +124,12 @@ def main():
     if not 5 <= args.interval <= 3600:
         parser.error("--interval must be between 5 and 3600 seconds")
 
-    endpoint = os.environ.get("SEED_NODE_SYNC_URL", DEFAULT_ENDPOINT)
+    endpoint = os.environ.get("SEED_NODE_SYNC_URL", "").strip()
     token = os.environ.get("SEED_NODE_TOKEN", "").strip()
     if not token:
-        parser.error("SEED_NODE_TOKEN is required; provision it through the owner's secure local secret store")
+        parser.error("SEED_NODE_TOKEN is required; provision it through the owner's secure secret store")
     if not endpoint.startswith("https://"):
-        parser.error("SEED_NODE_SYNC_URL must use HTTPS")
+        parser.error("SEED_NODE_SYNC_URL must be configured with an HTTPS endpoint")
 
     while True:
         send_heartbeat(endpoint, token, args.interval)
