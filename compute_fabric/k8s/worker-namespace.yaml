@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: seed-compute
+  labels:
+    app.kubernetes.io/part-of: seed
+    app.kubernetes.io/component: compute-fabric
+    pod-security.kubernetes.io/enforce: restricted
