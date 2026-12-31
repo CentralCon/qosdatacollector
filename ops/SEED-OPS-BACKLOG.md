@@ -63,3 +63,34 @@ Scope: read-only operational review and isolated development planning. No produc
 ## Additional 402 source analysis (2026-12-30)
 
 The deployed primary `seed-node-gateway` Edge Function version 32 source was inspected. Its source contains no literal HTTP 402 response path. Its `backup_init` action is explicitly fail-closed and returns HTTP 423 while archive writes are disabled; this is separate from the observed 402 responses. Therefore the 402 is not explained by an explicit 402 branch in this handler. A Supabase platform/Fair Use restriction or upstream gateway response remains plausible, but the exact cause is UNVERIFIED because the log record contains only status metadata, not the response body or quota code. Supabase's current KB states that HTTP 402 can reflect Fair Use restrictions and that all organization resources must be under tier limits before restrictions are lifted. No billing upgrade, storage deletion, or cross-project write diversion was performed.
+
+## 2026-12-31 — Owner-originated read-only Turso/PHP routing work
+
+Original owner wording (preserved verbatim):
+> "Redirect 402 , use Turso, with open PHP to SQL, put a long que request, that reads not store and redirect, learn and compile more efficient."
+
+- Lane: B — owner-originated spontaneous/creative input (50/50 intake policy).
+- Related lane A work: query-plan design, gateway security, batching, freshness checks and acceptance tests.
+- Design record: `docs/architecture/SEED-READ-ONLY-TURSO-PHP-GATEWAY.md`.
+- Evidence: primary iCloud Supabase `deowrxhwwkqgpocsqknu` ACTIVE_HEALTHY; Hotmail Supabase `dqsvalidacddbrnqlxfe` ACTIVE_HEALTHY; older iCloud project `ekpmvhdsqhwgedkqlfsr` INACTIVE. Primary gateway log query showed 29 HTTP 402 responses in the previous 24-hour window, but response body and exact quota/restriction code are absent.
+- Schema evidence: read-only information_schema inventories were obtained for both active Supabase projects. Their visible table families and columns differ; no schema parity or Turso mirror freshness is established.
+- Existing Hotmail `seed-php-sql-bridge` v3 is Deno/TypeScript, not PHP. It only permits `health`, `status`, `pipeline.status`, and `brain.snapshot`, authenticates via the existing credential RPC, and requires a registered Main3 authority node. Do not treat it as a general PHP SQL gateway or bypass its allowlist.
+- Turso: no connected Turso action or live authenticated database probe was available in this run. Existing URL is not proof of connectivity or mirror contents.
+- Decision: design a bounded, sequential, parameterized, fixed-query-ID read-only queue; compile/compare in memory; return `Cache-Control: no-store`; no query/result persistence from this endpoint. Turso fallback is permitted only for a dataset with verified ownership, schema mapping, watermark/freshness, and independent authorization. Never redirect 401/403 around authentication.
+- Implementation status: DESIGN DOCUMENT COMMITTED to `feature/seed-compute-fabric-isolated`; no PHP runtime code deployed, no Supabase/Turso data changed, no credentials or RLS changed, no production routing changed.
+- Next owner/agent: Engineering & Architecture + Database/Network.
+- Dependencies: authenticated Turso connection/token scope; actual PHP host and PHP/Composer inventory; Turso schema; per-dataset source-to-target mapping and freshness watermark; exact 402 response cause.
+- Validation: static read-only SQL allowlist; before/after row-count and checksum invariance; auth/owner/revocation tests; stale-mirror fail-closed tests; bounded queue/load tests; p50/p95 latency and query round-trip comparison; TLS and rollback verification.
+- Approval boundary: read-only discovery and isolated branch work pre-approved. Production 402 rerouting, schema/RLS changes, credential changes, writes, paid services, and production deployment remain gated.
+
+### New / updated priorities
+
+1. Obtain exact 402 cause from gateway response headers/body and Supabase organization usage; no assumption that every 402 is a storage quota.
+2. Establish authenticated Turso connectivity and inspect actual schema without writing.
+3. Inventory PHP host, PHP version, extensions, Composer and deployment boundary.
+4. Build fixed query registry and read-only request validator on isolated branch.
+5. Map each candidate dataset and prove mirror watermark/freshness before fallback.
+6. Benchmark shared filters and bounded queue batches against N+1 baseline.
+7. Prove no-store behavior and unchanged source/target data checksums.
+8. Stage routing proposal with fail-closed handling and rollback; do not enable production redirect until all gates pass.
+
