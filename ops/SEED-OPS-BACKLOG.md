@@ -58,3 +58,8 @@ Scope: read-only operational review and isolated development planning. No produc
 - Blocked: live owner node, server shell, Kubernetes, per-server SQL, actual model inference, off-device restore, Stripe account state.
 - Unchanged/protected: no production writes, no Main3 changes, no auth/RLS changes, no credential changes, no data cleanup, no Railway deployment, no paid compute, no device enrollment.
 - Next review: monthly readiness review 2027-01-01 08:30 UTC; annual strategy/architecture/security/backup/capacity/communications/governance review 2027-01-01 13:30 UTC. Existing active cron registrations are the source of schedule truth.
+
+
+## Additional 402 source analysis (2026-12-30)
+
+The deployed primary `seed-node-gateway` Edge Function version 32 source was inspected. Its source contains no literal HTTP 402 response path. Its `backup_init` action is explicitly fail-closed and returns HTTP 423 while archive writes are disabled; this is separate from the observed 402 responses. Therefore the 402 is not explained by an explicit 402 branch in this handler. A Supabase platform/Fair Use restriction or upstream gateway response remains plausible, but the exact cause is UNVERIFIED because the log record contains only status metadata, not the response body or quota code. Supabase's current KB states that HTTP 402 can reflect Fair Use restrictions and that all organization resources must be under tier limits before restrictions are lifted. No billing upgrade, storage deletion, or cross-project write diversion was performed.
